@@ -2,6 +2,15 @@ from typing import Any
 
 from config import STATUS_PUBLISHED
 
+EDITABLE_COLUMNS = {
+    "title",
+    "difficulty",
+    "est_hours",
+    "topic_description",
+    "topic_status",
+    "moderator_comment"
+}
+
 async def get_topics_page(db, page, page_size, filters=None, status=None, user=None):
     filters = filters or {}
     if status is None:
@@ -103,20 +112,41 @@ async def is_favorite(db, topic_id, user_id):
             return False
 
 async def edit_in_topic(db, topic_id, key, value):
-    async with db.cursor() as cursor:
-        sql = f"UPDATE topics SET {key} = ? WHERE id = ?"
-        await cursor.execute(sql, (value, topic_id))
+    if key not in EDITABLE_COLUMNS:
+        raise ValueError("Недопустимый параметр")
+    async with db.execute(f"UPDATE topics SET {key} = ? WHERE id = ?", (value, topic_id)) as cursor:
+        if cursor.rowcount == 0:
+            raise ValueError("Тема не найдена")
+    await db.commit()
 
 async def get_something(db, topic_id, key):
-    async with db.cursor() as cursor:
-        sql = f"SELECT {key} FROM topics WHERE id = ?"
-        await cursor.execute(sql, (topic_id))
-        row = cursor.fetchone()
-    return row[0]
+    if key not in EDITABLE_COLUMNS:
+        raise ValueError("Недопустимый параметр")
+    async with db.execute(f"SELECT {key} FROM topics WHERE id = ?", (topic_id,)) as cursor:
+        row = await cursor.fetchone()
+    return row[0] if row else None
 
-def form_condition(filters: dict[str, Any], status, user):
-    conditions: list[str] = ["topic_status = ?"]
-    params: list[Any] = [status]
+def form_condition(filters, status, user):
+    conditions = []
+    params = []
+
+    statuses = filters.get("statuses")
+
+    if statuses is not None:
+        if not statuses:
+            return "WHERE 1 = 0", []
+
+        placeholders = ", ".join("?" for _ in statuses)
+        conditions.append(f"topic_status IN ({placeholders})")
+        params.extend(statuses)
+
+    else:
+        conditions.append("topic_status = ?")
+        params.append(status)
+
+    if user:
+        conditions.append("author_id = ?")
+        params.append(user)
 
     raw_query = (filters.get("query") or "").strip()
     if raw_query:

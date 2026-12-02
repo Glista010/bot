@@ -10,7 +10,8 @@ def create_filter():
         "directions": [],
         "skills": [],
         "sort": "default",
-        "favorite": 0
+        "favorite": 0,
+        "statuses": [0, 1, 2]
     }
 
 def toggle_filter(filters: dict, key: str, value) -> dict:

@@ -2,7 +2,8 @@ from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
 
-from keyboards import TopicEditMenu, TopicEdit, EditToggle, edit_begin_keyboard, edit_toggable_keyboard
+from config import ADMIN_IDS
+from keyboards import TopicEditMenu, TopicEdit, EditToggle, edit_begin_keyboard, edit_toggable_keyboard, TopicDelete, delete_confirm_keyboard
 from telegram_utils import safe_edit
 from states import OrderStates
 from db.queries import edit_in_topic, get_something
@@ -45,7 +46,7 @@ async def edit_object(callback: CallbackQuery, callback_data: TopicEdit, state: 
         await callback.message.answer(f"Введите новое значение для \"{callback_data.object}\"")
         await callback.answer()
     elif callback_data.object in ["difficulty", "topic_status"]:
-        parametr = get_something(db, callback_data.id, callback_data.object)
+        parametr = await get_something(db, callback_data.id, callback_data.object)
         keyboard = edit_toggable_keyboard(TOGGLE_OPTIONS[callback_data.object], parametr, callback_data.id)
         await safe_edit(callback, "Параметры для редактирования", reply_markup=keyboard)
 
@@ -61,8 +62,37 @@ async def waiting_edit(message: Message, db, state: FSMContext):
     await message.answer("Обновлено")
 
 
-@edit_router.callback_query(EditToggle.filter())
-async def searching(callback: CallbackQuery, callback_data: EditToggle, db):
+@edit_router.callback_query(F.data.startswith("delete_request:"))
+async def delete_request(callback: CallbackQuery):
+    if callback.from_user.id not in ADMIN_IDS:
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+
+    topic_id = int(callback.data.split(":")[1])
+
+    await callback.message.edit_text(
+        "Вы действительно хотите удалить эту тему?\n"
+        "Это действие нельзя отменить.",
+        reply_markup=delete_confirm_keyboard(topic_id)
+    )
     await callback.answer()
-    await edit_in_topic(db, callback_data.id, callback_data.object, callback_data.value)
-    
+
+
+@edit_router.callback_query(TopicDelete.filter())
+async def delete_topic(callback: CallbackQuery, callback_data: TopicDelete, db):
+    if callback.from_user.id not in ADMIN_IDS:
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    async with db.execute("DELETE FROM topics WHERE id = ?", (callback_data.id,)) as cursor:
+        deleted = cursor.rowcount
+    await db.commit()
+    if not deleted:
+        await callback.answer("Тема уже удалена", show_alert=True)
+        return
+    await callback.message.edit_text("Тема успешно удалена.")
+    await callback.answer()
+
+@edit_router.callback_query(F.data == "delete_cancel")
+async def cancel_delete(callback: CallbackQuery):
+    await callback.message.edit_text("Удаление отменено.")
+    await callback.answer()

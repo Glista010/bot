@@ -6,11 +6,42 @@ from aiogram.fsm.context import FSMContext
 
 from db.queries import count_topics, how_many_pages, get_topics_page, get_topic_info, add_favorite, remove_favorite, is_favorite, get_random
 from config import PAGE_SIZE, ADMIN_IDS, STATUS_PUBLISHED, STATUS_PENDING, STATUS_REJECTED
-from keyboards import CATALOG, TopicOpen, CatalogPage, TopicSave, TopicEditMenu, topics_keyboard
-from filters_state import get_user_filter, has_active_filter
+from keyboards import CATALOG, TopicOpen, CatalogPage, TopicSave, TopicEditMenu, topics_keyboard, AdminStatusToggle, admin_status_keyboard
+from filters_state import get_user_filter, has_active_filter, save_user_filter
 from telegram_utils import safe_edit
 
 catalog_router = Router()
+
+
+@catalog_router.callback_query(F.data == "admin_catalog")
+async def admin_catalog(callback: CallbackQuery, state: FSMContext):
+    if callback.from_user.id not in ADMIN_IDS:
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+
+    filters = await get_user_filter(state)
+    await callback.message.edit_reply_markup(reply_markup=admin_status_keyboard(filters.get("statuses", [0, 1, 2])))
+    await callback.answer()
+
+
+@catalog_router.callback_query(AdminStatusToggle.filter())
+async def admin_toggle_status(callback: CallbackQuery, callback_data: AdminStatusToggle, state: FSMContext):
+    if callback.from_user.id not in ADMIN_IDS:
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+
+    filters = await get_user_filter(state)
+    statuses = filters.get("statuses", [0, 1, 2])
+    if callback_data.status in statuses:
+        statuses.remove(callback_data.status)
+    else:
+        statuses.append(callback_data.status)
+
+    filters["statuses"] = statuses
+    await save_user_filter(state, filters)
+    await callback.message.edit_reply_markup(reply_markup=admin_status_keyboard(statuses))
+    await callback.answer()
+
 
 @catalog_router.message(F.text == CATALOG)
 async def cmd_catalog(message: Message, db, state: FSMContext):

@@ -41,6 +41,12 @@ class FilterToggle(CallbackData, prefix="ftoggle"):
     name: str
     value: str
 
+class AdminStatusToggle(CallbackData, prefix="astatus"):
+    status: int
+
+class TopicDelete(CallbackData, prefix="topic_delete"):
+    id: int
+
 def main_menu():
     keyboard = ReplyKeyboardMarkup(
         keyboard=[
@@ -128,3 +134,21 @@ def edit_toggable_keyboard(options, check, id):
     for value, label in options:
         prefix = "✅ " if value == check else ""
         keyboard.row(InlineKeyboardButton(text=f"{prefix}{label}", callback_data=EditToggle(id=id, object=label, value=value).pack()))
+
+def admin_status_keyboard(selected):
+    keyboard = InlineKeyboardBuilder()
+
+    options = [(0, "На рассмотрении"), (1, "Опубликованные"), (2, "Отклонённые")]
+
+    for status, name in options:
+        prefix = "✅ " if status in selected else "❌ "
+        keyboard.row(InlineKeyboardButton(text=prefix + name, callback_data=AdminStatusToggle(status=status).pack()))
+    keyboard.row(InlineKeyboardButton(text="Показать каталог", callback_data="admin_catalog"))
+
+    return keyboard.as_markup()
+
+def delete_confirm_keyboard(topic_id):
+    keyboard = InlineKeyboardBuilder()
+    keyboard.row(InlineKeyboardButton(text="Да, удалить", callback_data=TopicDelete(id=topic_id).pack()))
+    keyboard.row(InlineKeyboardButton(text="Отмена", callback_data="delete_cancel"))
+    return keyboard.as_markup()

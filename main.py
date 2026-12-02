@@ -17,6 +17,7 @@ from handlers.filters import filters_router
 from handlers.search import search_router
 from handlers.suggestion import suggestion_router
 from handlers.edit import edit_router
+from handlers.my_topics import my_topics_router
 
 from telegram_utils import UserRegistrationMiddleware
 
@@ -38,6 +39,7 @@ async def main():
         dp.include_router(catalog_router)
         dp.include_router(filters_router)
         dp.include_router(suggestion_router)
+        dp.include_router(my_topics_router)
         dp.include_router(edit_router)
         dp.include_router(search_router)
         dp.include_router(fallback_router)

@@ -1,4 +1,4 @@
-#Диапазоны для времени для sql-запросов
+# Диапазоны для времени для sql-запросов
 HOURS_RANGES = {
     "short": ("est_hours <= ?", [15]),
     "medium": ("est_hours > ? AND est_hours <= ?", [15, 30]),
@@ -6,7 +6,7 @@ HOURS_RANGES = {
     "long_long": ("est_hours > ?", [50])
 }
 
-#Данные для inline-клавиатур
+# Данные для inline-клавиатур
 ALL_FILTERS = {
     "difficulty": "сложность",
     "est_hours": "время",
@@ -16,7 +16,9 @@ ALL_FILTERS = {
     "sort": "метод сортировки",
     "favorite": ""
 }
+
 NUMERIC_FILTERS = {"difficulty", "areas", "directions", "skills", "favorite"}
+
 STATIC_FILTERS = {
     "difficulty": {
         "title": "Сложность",
@@ -47,15 +49,7 @@ STATIC_FILTERS = {
     },
 }
 
-from db.queries import get_areas, get_directions, get_skills
-
-DB_FILTERS = {
-    "areas": get_areas,
-    "directions": get_directions,
-    "skills": get_skills,
-}
-
-#Белый список сортировки
+# Белый список сортировки
 TOPIC_SORT = {
     "default": "id",
     "difficulty_asc": "difficulty ASC, id",

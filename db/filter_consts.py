@@ -1,5 +1,3 @@
-from db.queries import get_areas, get_directions, get_skills
-
 #Диапазоны для времени для sql-запросов
 HOURS_RANGES = {
     "short": ("est_hours <= ?", [15]),
@@ -48,6 +46,8 @@ STATIC_FILTERS = {
         ],
     },
 }
+
+from db.queries import get_areas, get_directions, get_skills
 
 DB_FILTERS = {
     "areas": get_areas,
